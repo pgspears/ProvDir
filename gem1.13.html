@@ -1,0 +1,2085 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DBHDID Provider Directory Exporter — Pro</title>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.3/dist/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#0a0e14;
+      --bg2:#070a0f;
+      --card:#0f1419;
+      --card2:#131a22;
+      --text:#e6edf3;
+      --muted:#9aa4af;
+      --dim:#6e7681;
+      --border:rgba(240,246,252,.10);
+      --border2:rgba(240,246,252,.16);
+      --accent:#58a6ff;
+      --accent2:#79c0ff;
+      --success:#3fb950;
+      --success2:#56d364;
+      --warning:#d29922;
+      --danger:#f85149;
+
+      --shadow-sm:0 1px 3px rgba(0,0,0,.12);
+      --shadow-md:0 8px 22px rgba(0,0,0,.18);
+      --shadow-lg:0 20px 70px rgba(0,0,0,.35);
+
+      --r-sm:10px;
+      --r-md:14px;
+      --r-lg:18px;
+
+      --t: all .18s cubic-bezier(.4,0,.2,1);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    /* Light theme (toggle) */
+    [data-theme="light"]{
+      --bg:#f7f9fc;
+      --bg2:#eef2f7;
+      --card:#ffffff;
+      --card2:#fbfcfe;
+      --text:#0b1220;
+      --muted:#4b5563;
+      --dim:#6b7280;
+      --border:rgba(15,23,42,.12);
+      --border2:rgba(15,23,42,.18);
+      --shadow-sm:0 1px 2px rgba(2,6,23,.08);
+      --shadow-md:0 10px 24px rgba(2,6,23,.10);
+      --shadow-lg:0 20px 70px rgba(2,6,23,.14);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0}
+    body{
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(88,166,255,0.18), transparent),
+        radial-gradient(ellipse 60% 50% at 20% 120%, rgba(63,185,80,0.12), transparent),
+        linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+      color: var(--text);
+      line-height:1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x:hidden;
+    }
+
+    .container{max-width:1500px;margin:0 auto;padding:24px 18px 70px}
+    .topbar{
+      position:sticky; top:0; z-index:999;
+      backdrop-filter: blur(10px);
+      background: linear-gradient(180deg, rgba(10,14,20,.78) 0%, rgba(10,14,20,.55) 100%);
+      border-bottom:1px solid var(--border);
+    }
+    [data-theme="light"] .topbar{
+      background: linear-gradient(180deg, rgba(247,249,252,.92) 0%, rgba(247,249,252,.78) 100%);
+    }
+    .topbar-inner{max-width:1500px;margin:0 auto;padding:14px 18px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{
+      width:36px;height:36px;border-radius:12px;
+      background: radial-gradient(circle at 30% 20%, rgba(121,192,255,.9), rgba(88,166,255,.25) 55%, rgba(63,185,80,.18));
+      border:1px solid var(--border2);
+      box-shadow: var(--shadow-sm);
+    }
+    .brand h1{margin:0;font-size:16px;font-weight:700;letter-spacing:.2px}
+    .brand .sub{margin:0;font-size:12px;color:var(--muted)}
+    .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .pill{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:8px 10px;border:1px solid var(--border);
+      border-radius:999px;background:var(--card2);
+      color:var(--muted); font-size:12px;
+      transition:var(--t);
+    }
+    [data-theme="light"] .pill{background:rgba(2,6,23,.03)}
+    .pill strong{color:var(--text);font-weight:700}
+    .kbd{font-family:var(--mono);font-size:11px;padding:2px 6px;border:1px solid var(--border2);border-radius:7px;color:var(--muted)}
+
+    .btn{
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid var(--border);
+      background:var(--card2);
+      color:var(--text);
+      font-weight:600;
+      cursor:pointer;
+      transition:var(--t);
+      display:inline-flex;align-items:center;gap:8px;
+      user-select:none;
+    }
+    [data-theme="light"] .btn{background:rgba(2,6,23,.03)}
+    .btn:hover:not(:disabled){transform:translateY(-1px);border-color:var(--border2);background:rgba(255,255,255,.07)}
+    .btn:active:not(:disabled){transform:translateY(0)}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+    .btn.primary{background:var(--accent);border-color:var(--accent);color:white}
+    .btn.primary:hover:not(:disabled){background:var(--accent2);border-color:var(--accent2)}
+    .btn.success{background:var(--success);border-color:var(--success);color:white}
+    .btn.success:hover:not(:disabled){background:var(--success2);border-color:var(--success2)}
+    .btn.danger{background:rgba(248,81,73,.14);border-color:rgba(248,81,73,.40);color:var(--danger)}
+    .btn.icon{padding:10px;width:42px;justify-content:center}
+
+    .grid{display:grid;gap:14px}
+    .grid.two{grid-template-columns: 1.2fr .8fr}
+    @media (max-width: 1100px){ .grid.two{grid-template-columns:1fr} }
+
+    .card{
+      background: linear-gradient(135deg, var(--card) 0%, var(--card2) 100%);
+      border:1px solid var(--border2);
+      border-radius: var(--r-lg);
+      box-shadow: var(--shadow-lg);
+      padding:16px;
+    }
+
+    .card-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+    .card-title{margin:0;font-size:14px;font-weight:800;letter-spacing:.25px;display:flex;align-items:center;gap:10px}
+    .bar{width:4px;height:16px;background:var(--accent);border-radius:2px}
+
+    .tabs{display:flex;gap:10px;flex-wrap:wrap}
+    .tab{
+      padding:10px 12px;border-radius:999px;border:1px solid var(--border);
+      background:rgba(255,255,255,.03); color:var(--muted); font-weight:700;
+      cursor:pointer; transition:var(--t); user-select:none;
+    }
+    [data-theme="light"] .tab{background:rgba(2,6,23,.03)}
+    .tab:hover{border-color:var(--border2); color:var(--text)}
+    .tab.active{background:rgba(88,166,255,.15);border-color:rgba(88,166,255,.35);color:var(--accent2)}
+    [data-theme="light"] .tab.active{background:rgba(88,166,255,.10)}
+
+    .status{
+      display:inline-flex;align-items:center;gap:10px;
+      padding:9px 12px;border-radius:999px;border:1px solid var(--border);
+      background:rgba(255,255,255,.03); color:var(--muted); font-weight:700; font-size:12px;
+      max-width: 520px;
+    }
+    [data-theme="light"] .status{background:rgba(2,6,23,.03)}
+    .dot{width:10px;height:10px;border-radius:99px;background:currentColor}
+    .status.loading{background:rgba(88,166,255,.10);border-color:rgba(88,166,255,.35);color:var(--accent2)}
+    .status.success{background:rgba(63,185,80,.10);border-color:rgba(63,185,80,.35);color:var(--success)}
+    .status.error{background:rgba(248,81,73,.12);border-color:rgba(248,81,73,.35);color:var(--danger)}
+    .spinner{
+      width:14px;height:14px;border-radius:999px;border:2px solid rgba(255,255,255,.18);
+      border-top-color: currentColor; animation:spin .8s linear infinite;
+    }
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    .kpis{display:grid;grid-template-columns:repeat(4, minmax(160px, 1fr));gap:12px}
+    @media (max-width: 900px){ .kpis{grid-template-columns:repeat(2, minmax(160px, 1fr));}}
+    .kpi{
+      border:1px solid var(--border); border-radius: var(--r-md);
+      background: rgba(255,255,255,.03); padding:12px;
+      transition:var(--t);
+    }
+    [data-theme="light"] .kpi{background:rgba(2,6,23,.02)}
+    .kpi:hover{transform:translateY(-1px);border-color:var(--border2);background:rgba(255,255,255,.06)}
+    .kpi .label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+    .kpi .value{font-size:22px;font-weight:900;font-variant-numeric: tabular-nums}
+
+    .progress-wrap{margin-top:10px}
+    .progress{
+      height:10px;background:rgba(255,255,255,.06);
+      border:1px solid var(--border);
+      border-radius:999px; overflow:hidden;
+    }
+    [data-theme="light"] .progress{background:rgba(2,6,23,.04)}
+    .progress > div{
+      height:100%;
+      width:0%;
+      background: linear-gradient(90deg, var(--accent), rgba(63,185,80,.9));
+      transition: width .25s ease;
+    }
+    .progress-meta{display:flex;justify-content:space-between;gap:10px;margin-top:6px;color:var(--muted);font-size:12px}
+    .progress-meta span{white-space:nowrap}
+
+    .form-row{display:grid;grid-template-columns: 1.3fr .8fr .8fr .8fr; gap:12px; align-items:end}
+    @media (max-width: 1000px){ .form-row{grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 650px){ .form-row{grid-template-columns: 1fr; } }
+
+    label{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0 0 6px;font-weight:800}
+    input, select{
+      width:100%;
+      padding:10px 11px;border-radius:12px;border:1px solid var(--border);
+      background:var(--card2); color:var(--text); outline:none;
+      transition:var(--t);
+    }
+
+    /* Segmented (mode switch) */
+    .segmented{
+      display:flex;
+      gap:0;
+      width:100%;
+      padding:3px;
+      border-radius:14px;
+      background: var(--panel);
+      border:1px solid rgba(255,255,255,.10);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    .seg-btn{
+      appearance:none;
+      border:0;
+      background:transparent;
+      color: var(--muted);
+      font-weight:700;
+      letter-spacing:.2px;
+      padding:9px 10px;
+      border-radius:11px;
+      cursor:pointer;
+      flex:1;
+      transition: var(--t);
+      outline:none;
+    }
+    .seg-btn:hover{ color: var(--text); background: rgba(255,255,255,.05); }
+    .seg-btn.is-active{
+      color: var(--text);
+      background: rgba(255,255,255,.10);
+      box-shadow: 0 6px 18px rgba(0,0,0,.22);
+    }
+    .seg-btn:disabled{
+      cursor:not-allowed;
+      opacity:.55;
+    }
+    @media (max-width: 760px){
+      .seg-btn{ padding:10px 8px; font-size:13px; }
+    }
+    
+    option{ background:var(--card); color:var(--text); }
+    [data-theme="light"] input,[data-theme="light"] select{background:rgba(2,6,23,.03)}
+    input:focus, select:focus{border-color:rgba(88,166,255,.55); box-shadow:0 0 0 4px rgba(88,166,255,.12); background:rgba(255,255,255,.06)}
+    input::placeholder{color:var(--dim)}
+
+    .inline{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .hint{color:var(--muted);font-size:12px}
+    .split{display:flex;gap:10px;flex-wrap:wrap}
+    .chip{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:6px 10px;border-radius:999px;border:1px solid rgba(88,166,255,.25);
+      background:rgba(88,166,255,.10);
+      color:var(--accent2); font-weight:800; font-size:12px;
+    }
+    .chip.ok{border-color:rgba(63,185,80,.25); background:rgba(63,185,80,.10); color:var(--success)}
+    .chip.dim{border-color:var(--border); background:rgba(255,255,255,.03); color:var(--muted); font-weight:700}
+    [data-theme="light"] .chip.dim{background:rgba(2,6,23,.03)}
+    .chip.btnish{cursor:pointer; transition:var(--t)}
+    .chip.btnish:hover{transform:translateY(-1px); border-color:rgba(88,166,255,.45)}
+
+    .table-shell{
+      border:1px solid var(--border2);
+      border-radius: var(--r-lg);
+      overflow:hidden;
+      background:rgba(0,0,0,.20);
+    }
+    [data-theme="light"] .table-shell{background:rgba(2,6,23,.02)}
+    .table-top{
+      padding:12px 14px;
+      border-bottom:1px solid var(--border);
+      display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+      background: rgba(0,0,0,.18);
+    }
+    [data-theme="light"] .table-top{background:rgba(2,6,23,.02)}
+    .table-wrap{overflow:auto;max-height: 640px}
+    table{width:100%;border-collapse:collapse}
+    thead{position:sticky;top:0;z-index:10}
+    th{
+      padding:12px 12px;
+      background: var(--card);
+      border-bottom:2px solid var(--border2);
+      color:var(--muted);
+      font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+      text-align:left; white-space:nowrap;
+      user-select:none; cursor:pointer;
+      position:relative;
+      transition:var(--t);
+    }
+    th:hover{color:var(--text)}
+    th.sortable::after{content:"⇅";opacity:.28;margin-left:8px;font-size:12px}
+    th.sorted-asc::after{content:"▲";opacity:1;color:var(--accent2)}
+    th.sorted-desc::after{content:"▼";opacity:1;color:var(--accent2)}
+
+    td{
+      padding:12px 12px;
+      border-top:1px solid var(--border);
+      vertical-align:top;
+      font-size:13px;
+    }
+    tbody tr{transition:var(--t)}
+    tbody tr:hover{background:rgba(255,255,255,.03)}
+    [data-theme="light"] tbody tr:hover{background:rgba(2,6,23,.03)}
+
+    .provider-cell{display:flex;flex-direction:column;gap:4px}
+    .provider-name{font-weight:900}
+    .provider-meta{font-size:12px;color:var(--muted)}
+    .muted{color:var(--muted)}
+    .mono{font-family:var(--mono);font-size:12px}
+
+    a{color:var(--accent);text-decoration:none}
+    a:hover{color:var(--accent2);text-decoration:underline}
+
+    .pagination{
+      padding:12px 14px; display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+      border-top:1px solid var(--border);
+      background: rgba(0,0,0,.18);
+    }
+    [data-theme="light"] .pagination{background:rgba(2,6,23,.02)}
+    .pageinfo{color:var(--muted);font-size:12px}
+    .pageinfo strong{color:var(--text)}
+
+    /* Toast */
+    .toasts{position:fixed;right:16px;bottom:16px;z-index:1200;display:flex;flex-direction:column;gap:10px}
+    .toast{
+      max-width:420px;
+      background: var(--card);
+      border:1px solid var(--border2);
+      border-radius: 14px;
+      box-shadow: var(--shadow-md);
+      padding:12px 12px;
+      display:flex;gap:10px;align-items:flex-start;
+      animation:toastIn .18s ease-out;
+    }
+    @keyframes toastIn{from{transform:translateY(6px);opacity:.2}to{transform:translateY(0);opacity:1}}
+    .toast .ticon{
+      width:10px;height:10px;border-radius:99px;margin-top:6px;background:var(--accent2);
+      flex:0 0 auto;
+    }
+    .toast.success .ticon{background:var(--success)}
+    .toast.error .ticon{background:var(--danger)}
+    .toast .ttext{flex:1}
+    .toast .ttitle{font-weight:900;margin:0 0 2px}
+    .toast .tmsg{margin:0;color:var(--muted);font-size:12px}
+    .toast button{
+      background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:16px;
+      padding:2px 6px;border-radius:8px; transition:var(--t)
+    }
+    .toast button:hover{background:rgba(255,255,255,.06);color:var(--text)}
+
+    /* Drawer (provider details) */
+    .overlay{
+      display:none; position:fixed; inset:0; z-index:1100;
+      background: rgba(0,0,0,.55);
+      backdrop-filter: blur(4px);
+    }
+    .overlay.show{display:block}
+    .drawer{
+      position:fixed; top:0; right:-720px; height:100%; width:min(720px, 96vw);
+      background: var(--card);
+      border-left:1px solid var(--border2);
+      box-shadow: var(--shadow-lg);
+      z-index:1150;
+      transition: right .22s ease;
+      display:flex; flex-direction:column;
+    }
+    .drawer.show{right:0}
+    .drawer-head{
+      padding:16px; border-bottom:1px solid var(--border);
+      display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+    }
+    .drawer-title{margin:0;font-size:16px;font-weight:1000;line-height:1.2}
+    .drawer-sub{margin:6px 0 0;color:var(--muted);font-size:12px}
+    .drawer-body{padding:16px; overflow:auto}
+    .drawer-grid{display:grid;grid-template-columns: 1fr 1fr; gap:12px}
+    @media (max-width: 650px){ .drawer-grid{grid-template-columns:1fr} }
+    .field{
+      border:1px solid var(--border);
+      border-radius: 14px;
+      padding:12px;
+      background: rgba(255,255,255,.03);
+    }
+    [data-theme="light"] .field{background:rgba(2,6,23,.02)}
+    .field .fl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-weight:900;margin-bottom:6px}
+    .field .fv{font-size:13px}
+    .field .fv.small{font-size:12px;color:var(--muted)}
+    .rawjson{
+      margin-top:12px;
+      border:1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(0,0,0,.18);
+      padding:12px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text);
+      overflow:auto;
+      max-height: 340px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    [data-theme="light"] .rawjson{background:rgba(2,6,23,.02)}
+    .drawer-foot{
+      padding:14px 16px; border-top:1px solid var(--border);
+      display:flex; gap:10px; justify-content:space-between; align-items:center; flex-wrap:wrap;
+    }
+
+    /* Modal (services) */
+    .modal{
+      display:none; position:fixed; inset:0; z-index:1250;
+      background: rgba(0,0,0,.60);
+      backdrop-filter: blur(4px);
+      align-items:center; justify-content:center;
+    }
+    .modal.show{display:flex}
+    .modal-card{
+      width:min(720px, 94vw);
+      max-height:82vh;
+      background: var(--card);
+      border:1px solid var(--border2);
+      border-radius: var(--r-lg);
+      box-shadow: var(--shadow-lg);
+      display:flex; flex-direction:column;
+      overflow:hidden;
+    }
+    .modal-head{
+      padding:14px 16px; border-bottom:1px solid var(--border);
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+    }
+    .modal-head h3{margin:0;font-size:15px;font-weight:1000}
+    .modal-body{padding:14px 16px; overflow:auto}
+    .svc-item{
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      border-radius: 14px;
+      padding:10px 12px;
+      display:flex; gap:10px; align-items:flex-start;
+      transition: var(--t);
+    }
+    [data-theme="light"] .svc-item{background:rgba(2,6,23,.02)}
+    .svc-item:hover{background:rgba(255,255,255,.05); border-color:var(--border2)}
+    .svc-n{
+      width:28px;height:28px;border-radius:99px;background: var(--accent);
+      color:#fff; display:flex;align-items:center;justify-content:center;
+      font-weight:1000;font-size:12px; flex:0 0 auto;
+    }
+    .svc-t{flex:1;font-size:13px;line-height:1.35}
+    .divider{height:1px;background:var(--border);margin:12px 0}
+
+    /* Analytics list */
+    .mini-list{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media (max-width: 900px){ .mini-list{grid-template-columns:1fr} }
+    .mini{
+      border:1px solid var(--border);
+      border-radius: var(--r-lg);
+      background: rgba(255,255,255,.03);
+      padding:12px;
+    }
+    [data-theme="light"] .mini{background:rgba(2,6,23,.02)}
+    .mini h4{margin:0 0 10px;font-size:13px;font-weight:1000}
+    .row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px dashed var(--border)}
+    .row:first-of-type{border-top:none}
+    .row span{font-size:12px;color:var(--muted)}
+    .row strong{font-size:12px}
+
+    /* Accessible focus */
+    :focus-visible{outline:3px solid rgba(88,166,255,.45); outline-offset:2px; border-radius:10px}
+  </style>
+</head>
+
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>DBHDID Provider Directory Exporter — Pro</h1>
+          <p class="sub">Fetch, dedupe, filter, inspect, and export SCL + MPW provider data</p>
+        </div>
+      </div>
+
+      <div class="actions">
+        <div class="pill" title="Keyboard shortcuts">
+          <span class="kbd">/</span><span class="kbd">Enter</span>
+          <span class="muted">focus search · refresh</span>
+        </div>
+
+        <button class="btn icon" id="btnTheme" title="Toggle theme" aria-label="Toggle theme">☾</button>
+        <button class="btn" id="btnSettings" title="Open settings">Settings</button>
+        <button class="btn primary" id="btnRefresh">Refresh</button>
+        <button class="btn success" id="btnExportXlsx" disabled>Export Excel</button>
+        <button class="btn" id="btnExportCsv" disabled>Export CSV</button>
+        <button class="btn" id="btnExportPdf" disabled>Export PDF</button>
+        <button class="btn" id="btnDownloadJson" disabled>Download Raw JSON</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="grid two">
+      <div class="card">
+        <div class="card-header">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="bar" aria-hidden="true"></div>
+            <h2 class="card-title" style="margin:0">Workspace</h2>
+          </div>
+          <div class="tabs" role="tablist" aria-label="App sections">
+            <div class="tab active" role="tab" aria-selected="true" tabindex="0" data-tab="directory">Directory</div>
+            <div class="tab" role="tab" aria-selected="false" tabindex="0" data-tab="analytics">Analytics</div>
+            <div class="tab" role="tab" aria-selected="false" tabindex="0" data-tab="about">About</div>
+          </div>
+        </div>
+
+        <div id="section-directory">
+          <div class="card-header" style="margin-top:6px">
+            <div class="status" id="statusBadge">
+              <div class="dot" aria-hidden="true"></div>
+              <span id="statusText">Initializing…</span>
+            </div>
+
+            <div class="inline">
+              <span class="chip dim" title="Count of providers currently displayed">Shown: <strong id="shownCount">0</strong></span>
+              <span class="chip dim" title="Total deduped providers">Total: <strong id="totalCount">0</strong></span>
+            </div>
+          </div>
+
+          <div class="kpis">
+            <div class="kpi" title="Providers currently matching filters"><div class="label">Total Providers</div><div class="value" id="kpiProviders">—</div></div>
+            <div class="kpi" title="Raw source records behind the current filters"><div class="label">Raw Records</div><div class="value" id="kpiRaw">—</div></div>
+            <div class="kpi" title="Providers with SCL in current view"><div class="label">SCL Providers</div><div class="value" id="kpiScl">—</div></div>
+            <div class="kpi" title="Providers with MPW in current view"><div class="label">MPW Providers</div><div class="value" id="kpiMpw">—</div></div>
+          </div>
+
+          <div class="progress-wrap">
+            <div class="progress" aria-label="Load progress"><div id="progressBar"></div></div>
+            <div class="progress-meta">
+              <span id="progressLeft">Ready.</span>
+              <span class="mono" id="progressRight">—</span>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="form-row">
+            <div>
+              <label for="search">Search</label>
+              <input id="search" type="text" placeholder="Name, phone, email, county, city, service…" disabled />
+            </div>
+            <div>
+              <label for="programMode">Program</label>
+              <div id="programMode" class="segmented" role="group" aria-label="Program mode">
+                <button type="button" class="seg-btn is-active" data-program="ALL" title="Show all programs">All</button>
+                <button type="button" class="seg-btn" data-program="SCL" title="Includes providers that are SCL and SCL + MPW">SCL</button>
+                <button type="button" class="seg-btn" data-program="MPW" title="Includes providers that are MPW and SCL + MPW">MPW</button>
+                <button type="button" class="seg-btn" data-program="BOTH" title="Only providers that are SCL + MPW">Both</button>
+              </div>
+            </div>
+            <div>
+              <label for="activeFilter">Status</label>
+              <select id="activeFilter" disabled>
+                <option value="ALL" selected>All</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+                <option value="Unknown">Unknown</option>
+              </select>
+            </div>
+            <div>
+              <label for="pageSize">Rows / page</label>
+              <select id="pageSize" disabled>
+                <option value="25">25</option>
+                <option value="50" selected>50</option>
+                <option value="100">100</option>
+                <option value="250">250</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="inline" style="margin-top:12px;justify-content:space-between">
+            <div class="split">
+              <span class="chip btnish" id="btnClear" title="Clear filters">Clear filters</span>
+              <span class="chip dim" title="Export scope">
+                Export:
+                <span class="kbd" id="exportScopeLabel">Filtered</span>
+              </span>
+              <span class="chip btnish" id="btnToggleExportScope" title="Toggle export scope">Toggle export scope</span>
+            </div>
+            <div class="hint">
+              Tip: Click a provider row to open details. Sort by clicking headers.
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="table-shell" aria-label="Providers table">
+            <div class="table-top">
+              <div class="pageinfo">
+                Page <strong id="pageNum">—</strong> of <strong id="pageCount">—</strong>
+                <span class="muted">·</span>
+                <span class="muted">Sort:</span> <strong id="sortLabel">Provider (A→Z)</strong>
+              </div>
+              <div class="inline">
+                <button class="btn" id="btnCols">Columns</button>
+                <button class="btn" id="btnCopyCsv" disabled title="Copy current page as CSV to clipboard">Copy page CSV</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead id="thead"></thead>
+                <tbody id="tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="pagination">
+              <div class="inline">
+                <button class="btn" id="btnPrev" disabled>← Prev</button>
+                <button class="btn" id="btnNext" disabled>Next →</button>
+              </div>
+              <div class="pageinfo">
+                Showing <strong id="rangeLabel">—</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="hint" style="margin-top:12px">
+            Note: Address summary is condensed for readability. Full address-level exports are included in Excel (Addresses sheet).
+          </div>
+        </div>
+
+        <div id="section-analytics" style="display:none">
+          <div class="hint" style="margin:4px 0 12px">
+            Analytics are computed from the currently loaded dataset (deduped providers). Use filters in the Directory tab to focus on subsets, then return here.
+          </div>
+
+          <div class="mini-list">
+            <div class="mini">
+              <h4>Top Counties</h4>
+              <div id="topCounties"></div>
+            </div>
+            <div class="mini">
+              <h4>Top Services (deduped)</h4>
+              <div id="topServices"></div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="mini">
+            <h4>Program mix</h4>
+            <div class="row"><span>SCL only</span><strong id="mixScl">—</strong></div>
+            <div class="row"><span>MPW only</span><strong id="mixMpw">—</strong></div>
+            <div class="row"><span>Both</span><strong id="mixBoth">—</strong></div>
+            <div class="row"><span>Inactive / Unknown</span><strong id="mixInactive">—</strong></div>
+          </div>
+        </div>
+
+        <div id="section-about" style="display:none">
+          <div class="mini" style="margin-top:4px">
+            <h4>What this does</h4>
+            <p class="hint" style="margin:0">
+              This single-file application fetches provider data for SCL and MPW from your Cloudflare Worker proxy, normalizes fields (phone/email/services/addresses),
+              performs deduplication, and provides an analyst-friendly UI for search, inspection, and exports (Excel/CSV/PDF/JSON).
+            </p>
+            <div class="divider"></div>
+            <p class="hint" style="margin:0">
+              Data Source: <span class="mono" id="aboutBase">—</span>
+            </p>
+            <p class="hint" style="margin:8px 0 0">
+              Keyboard shortcuts: <span class="kbd">/</span> focus search · <span class="kbd">Enter</span> refresh · <span class="kbd">Esc</span> close panels/modals
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="settingsCard">
+        <div class="card-header">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="bar" aria-hidden="true"></div>
+            <h2 class="card-title" style="margin:0">Settings</h2>
+          </div>
+          <button class="btn" id="btnReset">Reset</button>
+        </div>
+
+        <div class="grid" style="gap:12px">
+          <div>
+            <label for="workerBase">Worker base URL</label>
+            <input id="workerBase" type="text" value="https://providerdirectory.patrick-44b.workers.dev" />
+            <div class="hint" style="margin-top:6px">
+              Example: <span class="mono">https://providerdirectory.your-worker.workers.dev</span>
+            </div>
+          </div>
+
+          <div class="grid" style="grid-template-columns:1fr 1fr; gap:12px">
+            <div>
+              <label for="autoFetch">Auto-fetch on load</label>
+              <select id="autoFetch">
+                <option value="true" selected>Enabled</option>
+                <option value="false">Disabled</option>
+              </select>
+            </div>
+            <div>
+              <label for="defaultPageSize">Default rows / page</label>
+              <select id="defaultPageSize">
+                <option value="25">25</option>
+                <option value="50" selected>50</option>
+                <option value="100">100</option>
+                <option value="250">250</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid" style="grid-template-columns:1fr 1fr; gap:12px">
+            <div>
+              <label for="dedupeMode">Deduplication mode</label>
+              <select id="dedupeMode">
+                <option value="balanced" selected>Balanced (recommended)</option>
+                <option value="strict">Strict (name only)</option>
+                <option value="lenient">Lenient (name OR contact/address)</option>
+              </select>
+              <div class="hint" style="margin-top:6px">
+                Terminology: This is <strong>record linkage</strong> / <strong>entity resolution</strong>. Strict reduces false merges; lenient reduces duplicates.
+              </div>
+            </div>
+            <div>
+              <label for="exportAddressesSheet">Excel: include Addresses sheet</label>
+              <select id="exportAddressesSheet">
+                <option value="true" selected>Yes</option>
+                <option value="false">No</option>
+              </select>
+              <div class="hint" style="margin-top:6px">
+                Address-level rows can be large; disable if you only need summary data.
+              </div>
+            </div>
+          </div>
+
+          <div class="mini" style="padding:12px">
+            <h4 style="margin:0 0 10px">Export columns</h4>
+            <div class="hint" style="margin:0 0 10px">Choose which columns appear in the table and exports.</div>
+            <div id="colChooser" class="grid" style="grid-template-columns:1fr 1fr;gap:10px"></div>
+          </div>
+
+          <div class="hint">
+            Settings are saved locally in your browser (localStorage). Nothing is sent anywhere beyond your worker fetch calls.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="modal" id="servicesModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalTitle">Services</h3>
+        <button class="btn icon" id="btnCloseModal" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <label for="modalSearch">Search services</label>
+        <input id="modalSearch" type="text" placeholder="Type to filter services…" />
+        <div class="divider"></div>
+        <div id="modalServicesList" class="grid" style="gap:10px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay"></div>
+  <aside class="drawer" id="drawer" aria-label="Provider details panel">
+    <div class="drawer-head">
+      <div>
+        <h3 class="drawer-title" id="drawerTitle">Provider</h3>
+        <p class="drawer-sub" id="drawerSub">—</p>
+      </div>
+      <button class="btn icon" id="btnCloseDrawer" aria-label="Close">×</button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-grid" id="drawerFields"></div>
+      <div class="rawjson" id="drawerJson" aria-label="Raw provider JSON"></div>
+    </div>
+    <div class="drawer-foot">
+      <div class="inline">
+        <button class="btn" id="btnCopyEmail" disabled>Copy email</button>
+        <button class="btn" id="btnCopyPhone" disabled>Copy phone</button>
+        <button class="btn" id="btnCopyJson">Copy JSON</button>
+      </div>
+      <button class="btn primary" id="btnOpenServices" disabled>View services</button>
+    </div>
+  </aside>
+
+  <script>
+    (function(){
+      // ----------------------------
+      // State
+      // ----------------------------
+      let rawScl = [], rawMpw = [], rawCombined = [];
+      let providers = [];
+      let addressesSheet = [];
+      let filtered = [];
+      let page = 1, sortKey = "Provider", sortDir = "asc";
+      let exportScope = "filtered"; // 'filtered' or 'all'
+      let programMode = "ALL"; // ALL | SCL | MPW | BOTH
+      let currentModalServices = [];
+      let currentProvider = null;
+
+      const DEFAULT_COLUMNS = [
+        { key: "Provider", label: "Provider", width: 280, always: true },
+        { key: "Programs", label: "Programs", width: 140, always: true },
+        { key: "ProviderType", label: "Type", width: 170 },
+        { key: "Phone", label: "Phone", width: 140 },
+        { key: "Email", label: "Email / Website", width: 240 },
+        { key: "Counties", label: "Counties", width: 170 },
+        { key: "ServicesCount", label: "Services", width: 120 },
+        { key: "AddressSummary", label: "Addresses", width: 260 },
+        { key: "Active", label: "Status", width: 110 }
+      ];
+
+      // In exports we include full Services text and Contacts/Groups as well.
+      const EXPORT_EXTRA_KEYS = ["Website","CrisisLine","Fax","AltPhone","TollFree","Groups","Contacts","Services","AddressSummary","Counties","Active","Programs","ProviderType","Provider"];
+
+      const el = (id) => document.getElementById(id);
+      const $ = (sel) => document.querySelector(sel);
+      const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+
+      function setProgramMode(mode){
+        programMode = mode || "ALL";
+        // Persist for convenience
+        try { localStorage.setItem("dbhdid_programMode", programMode); } catch(e){}
+        // Update UI
+        const btns = $$("#programMode .seg-btn");
+        btns.forEach(b=>{
+          const active = b.dataset.program === programMode;
+          b.classList.toggle("is-active", active);
+          b.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+      }
+
+      function initProgramModeSwitch(){
+        // Hydrate state from storage
+        let saved = null;
+        try { saved = localStorage.getItem("dbhdid_programMode"); } catch(e){}
+        if (saved && ["ALL","SCL","MPW","BOTH"].includes(saved)) programMode = saved;
+        // Attach handlers
+        const btns = $$("#programMode .seg-btn");
+        btns.forEach(b=>{
+          b.setAttribute("aria-pressed", b.dataset.program === programMode ? "true" : "false");
+          b.addEventListener("click", ()=>{
+            if (b.disabled) return;
+            setProgramMode(b.dataset.program);
+            page = 1;
+            renderGrid();
+            computeAnalytics();
+          });
+        });
+        // Initial paint
+        setProgramMode(programMode);
+      }
+
+      // ----------------------------
+      // Utilities
+      // ----------------------------
+      const LS_KEY = "dbhdid_exporter_pro_v3_settings";
+
+      function safeJsonParse(str, fallback){
+        try { return JSON.parse(str); } catch { return fallback; }
+      }
+
+      function getSettings(){
+        const s = safeJsonParse(localStorage.getItem(LS_KEY), {}) || {};
+        return {
+          theme: s.theme || "dark",
+          workerBase: s.workerBase || "https://providerdirectory.patrick-44b.workers.dev",
+          autoFetch: String(s.autoFetch ?? "true"),
+          defaultPageSize: String(s.defaultPageSize ?? "50"),
+          dedupeMode: s.dedupeMode || "balanced",
+          exportAddressesSheet: String(s.exportAddressesSheet ?? "true"),
+          columns: Array.isArray(s.columns) ? s.columns : DEFAULT_COLUMNS.map(c=>c.key)
+        };
+      }
+
+      function setSettings(patch){
+        const prev = getSettings();
+        const next = { ...prev, ...patch };
+        localStorage.setItem(LS_KEY, JSON.stringify(next));
+        return next;
+      }
+
+      function toast(title, msg, type="info", ttl=4200){
+        const host = el("toasts");
+        const t = document.createElement("div");
+        t.className = "toast " + (type || "info");
+        t.innerHTML = `
+          <div class="ticon" aria-hidden="true"></div>
+          <div class="ttext">
+            <p class="ttitle">${escapeHtml(title)}</p>
+            <p class="tmsg">${escapeHtml(msg || "")}</p>
+          </div>
+          <button aria-label="Dismiss">×</button>
+        `;
+        const btn = t.querySelector("button");
+        const remove = () => { t.style.opacity = "0"; setTimeout(()=>t.remove(), 150); };
+        btn.addEventListener("click", remove);
+        host.appendChild(t);
+        if (ttl) setTimeout(remove, ttl);
+      }
+
+      function escapeHtml(text){
+        const div = document.createElement("div");
+        div.textContent = (text ?? "").toString();
+        return div.innerHTML;
+      }
+
+      function coalesce(...vals){
+        for (const v of vals){
+          if (v == null) continue;
+          const s = String(v).trim();
+          if (s) return s;
+        }
+        return "";
+      }
+
+      function normName(s){
+        return (s || "").toString().trim().replace(/\s+/g, " ").toLowerCase();
+      }
+
+      function formatPhoneNumber(phone){
+        if (!phone) return "";
+        const cleaned = phone.toString().replace(/\D/g, "");
+        if (cleaned.length === 10) return `(${cleaned.slice(0,3)}) ${cleaned.slice(3,6)}-${cleaned.slice(6)}`;
+        if (cleaned.length === 11 && cleaned[0]==="1") return `+1 (${cleaned.slice(1,4)}) ${cleaned.slice(4,7)}-${cleaned.slice(7)}`;
+        return phone.toString();
+      }
+
+      function copyToClipboard(text){
+        if (!text) return false;
+        return navigator.clipboard?.writeText(text).then(()=>true).catch(()=>false);
+      }
+
+      // ----------------------------
+      // Status / progress
+      // ----------------------------
+      function setStatus(text, type="idle"){
+        const badge = el("statusBadge");
+        const txt = el("statusText");
+        badge.classList.remove("loading","success","error");
+        if (type==="loading") badge.classList.add("loading");
+        if (type==="success") badge.classList.add("success");
+        if (type==="error") badge.classList.add("error");
+
+        const isLoading = type==="loading";
+        badge.innerHTML = `
+          ${isLoading ? '<div class="spinner" aria-hidden="true"></div>' : '<div class="dot" aria-hidden="true"></div>'}
+          <span id="statusText">${escapeHtml(text)}</span>
+        `;
+      }
+
+      function setProgress(pct, leftText, rightText){
+        const p = Math.max(0, Math.min(100, pct ?? 0));
+        el("progressBar").style.width = p.toFixed(1) + "%";
+        el("progressLeft").textContent = leftText ?? "";
+        el("progressRight").textContent = rightText ?? "";
+      }
+
+      // ----------------------------
+      // Fetch
+      // ----------------------------
+      async function fetchProviders(otherProvider){
+        const base = el("workerBase").value.replace(/\/+$/, "");
+        const url = `${base}/providers?otherProvider=${encodeURIComponent(otherProvider)}`;
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok){
+          const text = await res.text().catch(()=> "");
+          throw new Error(`Failed to fetch ${otherProvider}: HTTP ${res.status}\n${text.slice(0, 500)}`);
+        }
+        const data = await res.json();
+        if (!Array.isArray(data)) throw new Error(`Unexpected response for ${otherProvider}`);
+        return data;
+      }
+
+      // ----------------------------
+      // Field picking / normalization
+      // ----------------------------
+      const pickPhone = obj => {
+        const phone = coalesce(obj?.phone, obj?.phoneNumber, obj?.telephone, obj?.tel);
+        return phone ? formatPhoneNumber(phone) : "";
+      };
+      const pickEmail = obj => coalesce(obj?.email, obj?.emailAddress, obj?.providerEmail);
+      const pickWebsite = obj => coalesce(obj?.web, obj?.website, obj?.url);
+      const pickCrisisLine = obj => {
+        const phone = coalesce(obj?.crisisLine, obj?.crisis);
+        return phone ? formatPhoneNumber(phone) : "";
+      };
+      const pickFax = obj => {
+        const fax = coalesce(obj?.fax);
+        return fax ? formatPhoneNumber(fax) : "";
+      };
+      const pickAltPhone = obj => {
+        const phone = coalesce(obj?.altPhone, obj?.alternatePhone);
+        return phone ? formatPhoneNumber(phone) : "";
+      };
+      const pickTollFree = obj => {
+        const phone = coalesce(obj?.tollFreePhone, obj?.tollFree);
+        return phone ? formatPhoneNumber(phone) : "";
+      };
+
+      function pickProviderType(obj){
+        return coalesce(obj?.providerTypeDesc, obj?.providerType, obj?.type);
+      }
+
+      function pickServices(obj){
+        if (Array.isArray(obj?.services)) {
+          return obj.services.map(s => typeof s === "string" ? s : (s?.serviceDesc || s?.name || "")).filter(Boolean);
+        }
+        if (Array.isArray(obj?.providerServices)) {
+          return obj.providerServices.map(s => typeof s === "string" ? s : (s?.serviceDesc || s?.name || "")).filter(Boolean);
+        }
+        return [];
+      }
+
+      function pickGroups(obj){
+        if (Array.isArray(obj?.groups)) {
+          return obj.groups.map(g => typeof g === "string" ? g : (g?.groupDesc || g?.name || "")).filter(Boolean);
+        }
+        return [];
+      }
+
+      function pickContacts(obj){
+        const contacts = [];
+        for (let i=1;i<=4;i++){
+          const c = obj?.[`contact${i}`];
+          if (c && typeof c==="string" && c.trim()) contacts.push(c.trim());
+        }
+        return contacts;
+      }
+
+      function pickActive(obj){
+        const v = obj?.active;
+        if (typeof v === "boolean") return v ? "Active" : "Inactive";
+        if (typeof v === "string") return v.toLowerCase()==="true" ? "Active" : (v || "Unknown");
+        if (typeof v === "number") return v===1 ? "Active" : "Inactive";
+        return "Unknown";
+      }
+
+      function formatAddress(a){
+        const line1 = coalesce(a?.address1, a?.addr1, a?.line1, a?.street1, a?.street);
+        const line2 = coalesce(a?.address2, a?.addr2, a?.line2, a?.suite);
+        const city  = coalesce(a?.city, a?.town);
+        const state = coalesce(a?.state, a?.st);
+        const zip   = coalesce(a?.zip, a?.zipCode, a?.postalCode);
+        const county= coalesce(a?.county, a?.countyName);
+
+        const parts = [];
+        const street = [line1, line2].filter(Boolean).join(", ");
+        if (street) parts.push(street);
+        const csz = [city, state, zip].filter(Boolean).join(" ");
+        if (csz) parts.push(csz);
+
+        return { formatted: parts.join(" • ") || "", county: county || "", city: city || "", state: state || "", zip: zip || "" };
+      }
+
+      function summarizeAddresses(addresses){
+        if (!Array.isArray(addresses) || !addresses.length) return { summary:"", counties:[] };
+        const formatted=[], counties=new Set();
+        for (const a of addresses){
+          const f = formatAddress(a);
+          if (f.formatted) formatted.push(f.formatted);
+          if (f.county) counties.add(f.county);
+        }
+        const unique = Array.from(new Set(formatted));
+        const shown = unique.slice(0, 3);
+        const more = unique.length > 3 ? ` (+${unique.length-3} more)` : "";
+        return { summary: shown.join(" | ") + more, counties: Array.from(counties) };
+      }
+
+      function computeProgramFlag(programsSet){
+        const hasS = programsSet.has("SCL");
+        const hasM = programsSet.has("MPW");
+        if (hasS && hasM) return "SCL + MPW";
+        if (hasS) return "SCL";
+        if (hasM) return "MPW";
+        return "";
+      }
+
+      // ----------------------------
+      // Deduplication (entity resolution)
+      // ----------------------------
+      function buildCuratedAndDedupe(sclRows, mpwRows){
+        const mode = el("dedupeMode").value || "balanced";
+
+        rawCombined = [
+          ...sclRows.map(r => ({...r, __program:"SCL"})),
+          ...mpwRows.map(r => ({...r, __program:"MPW"}))
+        ];
+
+        // Address sheet
+        addressesSheet = [];
+        for (const r of rawCombined){
+          const providerName = coalesce(r?.providerDesc, r?.providerName, r?.name);
+          const program = r.__program;
+          const addrs = Array.isArray(r?.providerAddresses) ? r.providerAddresses : [];
+          addrs.forEach((a, idx)=>{
+            const f = formatAddress(a);
+            addressesSheet.push({
+              Provider: providerName,
+              Program: program,
+              AddressIndex: idx,
+              Address: f.formatted,
+              County: f.county,
+              City: f.city,
+              State: f.state,
+              Zip: f.zip,
+              RawAddress: JSON.stringify(a || {})
+            });
+          });
+        }
+
+        // Linkage key logic
+        const map = new Map();
+
+        function keyForRow(r){
+          const providerName = coalesce(r?.providerDesc, r?.providerName, r?.name);
+          const nameKey = normName(providerName);
+
+          const email = pickEmail(r);
+          const phone = pickPhone(r);
+          const addr0 = Array.isArray(r?.providerAddresses) && r.providerAddresses[0] ? formatAddress(r.providerAddresses[0]).formatted : "";
+          const contactKey = normName([email, phone, addr0].filter(Boolean).join("|"));
+
+          if (mode === "strict"){
+            return nameKey || contactKey || JSON.stringify(r).slice(0, 120);
+          }
+          if (mode === "lenient"){
+            // Use either name or contact to cluster; if name present prefer it.
+            return nameKey || contactKey || JSON.stringify(r).slice(0, 120);
+          }
+          // balanced: prefer name; if no name then contact; else fallback
+          return nameKey || contactKey || JSON.stringify(r).slice(0, 120);
+        }
+
+        for (const r of rawCombined){
+          const providerName = coalesce(r?.providerDesc, r?.providerName, r?.name) || "(Unnamed Provider)";
+          const key = keyForRow(r);
+
+          const email = pickEmail(r);
+          const phone = pickPhone(r);
+
+          if (!map.has(key)){
+            map.set(key, {
+              Provider: providerName,
+              ProgramsSet: new Set([r.__program]),
+              ProviderType: pickProviderType(r),
+              Phone: phone,
+              Email: email,
+              Website: pickWebsite(r),
+              CrisisLine: pickCrisisLine(r),
+              Fax: pickFax(r),
+              AltPhone: pickAltPhone(r),
+              TollFree: pickTollFree(r),
+              Active: pickActive(r),
+              ServicesArr: pickServices(r),
+              GroupsArr: pickGroups(r),
+              ContactsArr: pickContacts(r),
+              __addresses: Array.isArray(r?.providerAddresses) ? r.providerAddresses : [],
+              __rawAll: [r]
+            });
+          } else {
+            const cur = map.get(key);
+            cur.ProgramsSet.add(r.__program);
+            cur.ProviderType = cur.ProviderType || pickProviderType(r);
+            cur.Phone = cur.Phone || phone;
+            cur.Email = cur.Email || email;
+            cur.Website = cur.Website || pickWebsite(r);
+            cur.CrisisLine = cur.CrisisLine || pickCrisisLine(r);
+            cur.Fax = cur.Fax || pickFax(r);
+            cur.AltPhone = cur.AltPhone || pickAltPhone(r);
+            cur.TollFree = cur.TollFree || pickTollFree(r);
+            // Active: if any record says Active, prefer Active. Otherwise keep first non-Unknown.
+            const a = pickActive(r);
+            if (cur.Active !== "Active" && a === "Active") cur.Active = "Active";
+            else if (cur.Active === "Unknown" && a !== "Unknown") cur.Active = a;
+
+            cur.ServicesArr = Array.from(new Set([...cur.ServicesArr, ...pickServices(r)]));
+            cur.GroupsArr   = Array.from(new Set([...cur.GroupsArr, ...pickGroups(r)]));
+            cur.ContactsArr = Array.from(new Set([...cur.ContactsArr, ...pickContacts(r)]));
+            const addrs = Array.isArray(r?.providerAddresses) ? r.providerAddresses : [];
+            cur.__addresses = cur.__addresses.concat(addrs);
+            cur.__rawAll.push(r);
+          }
+        }
+
+        const out = [];
+        for (const v of map.values()){
+          const { summary, counties } = summarizeAddresses(v.__addresses);
+          const servicesText = v.ServicesArr.join("; ");
+          out.push({
+            Provider: v.Provider,
+            Programs: computeProgramFlag(v.ProgramsSet),
+            ProviderType: v.ProviderType,
+            Phone: v.Phone,
+            Email: v.Email,
+            Website: v.Website,
+            CrisisLine: v.CrisisLine,
+            Fax: v.Fax,
+            AltPhone: v.AltPhone,
+            TollFree: v.TollFree,
+            Counties: counties.join(", "),
+            Services: servicesText,
+            ServicesCount: v.ServicesArr.length,
+            Groups: v.GroupsArr.join("; "),
+            Contacts: v.ContactsArr,
+            AddressSummary: summary,
+            Active: v.Active,
+            __addresses: v.__addresses,
+            __rawAll: v.__rawAll
+          });
+        }
+
+        out.sort((a,b)=>(a.Provider||"").localeCompare(b.Provider||"", undefined, {sensitivity:"base"}));
+        return out;
+      }
+
+      // ----------------------------
+      // Filtering + sorting + paging
+      // ----------------------------
+      function pageSize(){
+        return parseInt(el("pageSize").value, 10) || 50;
+      }
+      function pageCount(){
+        return Math.max(1, Math.ceil(filtered.length / pageSize()));
+      }
+      function clampPage(){
+        const pc = pageCount();
+        if (page < 1) page = 1;
+        if (page > pc) page = pc;
+      }
+
+      function updateDashboardCounts(currentList){
+        // Total filtered providers
+        el("kpiProviders").textContent = currentList.length.toLocaleString();
+
+        // Calculate "Raw Records" count (sum of all raw records contributing to the filtered view)
+        const rawCount = currentList.reduce((acc, p) => acc + (p.__rawAll ? p.__rawAll.length : 1), 0);
+        el("kpiRaw").textContent = rawCount.toLocaleString();
+
+        // SCL and MPW counts within the current view
+        const sclCount = currentList.filter(p => p.Programs.includes("SCL")).length;
+        const mpwCount = currentList.filter(p => p.Programs.includes("MPW")).length;
+        el("kpiScl").textContent = sclCount.toLocaleString();
+        el("kpiMpw").textContent = mpwCount.toLocaleString();
+      }
+
+      function applyFilters(){
+        const q = (el("search").value || "").trim().toLowerCase();
+        const pf = programMode;
+        const af = el("activeFilter").value;
+
+        filtered = providers.filter(r=>{
+          // Program Filter
+          if (pf === "SCL" && !(r.Programs === "SCL" || r.Programs === "SCL + MPW")) return false;
+          if (pf === "MPW" && !(r.Programs === "MPW" || r.Programs === "SCL + MPW")) return false;
+          if (pf === "BOTH" && r.Programs !== "SCL + MPW") return false;
+
+          // Status Filter
+          if (af !== "ALL" && (r.Active || "Unknown") !== af) return false;
+
+          // Search Filter
+          if (!q) return true;
+
+          // Build a robust haystack including full (hidden) addresses and contacts
+          const allAddresses = (r.__addresses || []).map(a => formatAddress(a).formatted).join(" ");
+          const allContacts = (r.Contacts || []).join(" ");
+          
+          const hay = [
+            r.Provider, r.Programs, r.ProviderType, r.Phone, r.Email, r.Website,
+            r.Counties, r.AddressSummary, r.Active, r.Services,
+            allAddresses, // Include full address text, not just the summary
+            allContacts   // Include full contacts
+          ].join(" ").toLowerCase();
+
+          return hay.includes(q);
+        });
+
+        const dir = sortDir === "asc" ? 1 : -1;
+        filtered.sort((a,b)=>{
+          const av = (a?.[sortKey] ?? "").toString();
+          const bv = (b?.[sortKey] ?? "").toString();
+          return av.localeCompare(bv, undefined, {numeric:true, sensitivity:"base"}) * dir;
+        });
+
+        clampPage();
+      }
+
+      // ----------------------------
+      // Columns
+      // ----------------------------
+      function getActiveColumns(){
+        const settings = getSettings();
+        const selected = new Set(settings.columns);
+        // always columns must remain
+        for (const c of DEFAULT_COLUMNS){
+          if (c.always) selected.add(c.key);
+        }
+        return DEFAULT_COLUMNS.filter(c => selected.has(c.key));
+      }
+
+      function renderColumnChooser(){
+        const host = el("colChooser");
+        const settings = getSettings();
+        const selected = new Set(settings.columns);
+
+        host.innerHTML = "";
+        for (const c of DEFAULT_COLUMNS){
+          const id = "col_" + c.key;
+          const wrap = document.createElement("div");
+          wrap.className = "field";
+          wrap.style.padding = "10px 12px";
+          wrap.innerHTML = `
+            <div class="inline" style="justify-content:space-between">
+              <div>
+                <div class="fl" style="margin:0 0 2px">${escapeHtml(c.label)}</div>
+                <div class="fv small mono">${escapeHtml(c.key)}</div>
+              </div>
+              <label style="margin:0;display:flex;gap:8px;align-items:center;cursor:pointer">
+                <input type="checkbox" id="${id}" ${selected.has(c.key) || c.always ? "checked":""} ${c.always ? "disabled":""} />
+                <span class="hint">${c.always ? "Required" : "Show"}</span>
+              </label>
+            </div>
+          `;
+          host.appendChild(wrap);
+          const cb = wrap.querySelector("input");
+          cb.addEventListener("change", ()=>{
+            const s2 = getSettings();
+            const set = new Set(s2.columns);
+            if (cb.checked) set.add(c.key); else set.delete(c.key);
+            setSettings({ columns: Array.from(set) });
+            renderGrid();
+            toast("Columns updated", "Table and exports have been updated.", "success");
+          });
+        }
+      }
+
+      // ----------------------------
+      // Rendering
+      // ----------------------------
+      function renderGrid(){
+        applyFilters();
+        
+        // Update top-level dashboard numbers based on current filter
+        updateDashboardCounts(filtered);
+
+        const cols = getActiveColumns();
+        const ps = pageSize();
+        const start = (page-1)*ps;
+        const end = Math.min(filtered.length, start+ps);
+        const rows = filtered.slice(start, end);
+
+        // Header
+        const thead = el("thead");
+        thead.innerHTML = "";
+        const trh = document.createElement("tr");
+
+        for (const c of cols){
+          const th = document.createElement("th");
+          th.textContent = c.label;
+          th.className = "sortable";
+          th.style.width = (c.width ? c.width+"px" : "auto");
+          if (sortKey === c.key){
+            th.classList.add(sortDir === "asc" ? "sorted-asc" : "sorted-desc");
+          }
+          th.addEventListener("click", ()=>{
+            if (sortKey === c.key) sortDir = (sortDir === "asc" ? "desc" : "asc");
+            else { sortKey = c.key; sortDir = "asc"; }
+            el("sortLabel").textContent = `${c.label} (${sortDir==="asc" ? "A→Z" : "Z→A"})`;
+            renderGrid();
+          });
+          trh.appendChild(th);
+        }
+        thead.appendChild(trh);
+
+        // Body
+        const tbody = el("tbody");
+        tbody.innerHTML = "";
+
+        for (const r of rows){
+          const tr = document.createElement("tr");
+          tr.tabIndex = 0;
+          tr.title = "Click to open provider details";
+          tr.addEventListener("click", ()=> openDrawer(r));
+          tr.addEventListener("keydown", (e)=>{ if (e.key==="Enter") openDrawer(r); });
+
+          for (const c of cols){
+            const td = document.createElement("td");
+
+            if (c.key === "Provider"){
+              td.innerHTML = `
+                <div class="provider-cell">
+                  <div class="provider-name">${escapeHtml(r.Provider || "—")}</div>
+                  <div class="provider-meta">
+                    ${r.ProviderType ? escapeHtml(r.ProviderType) : '<span class="muted">—</span>'}
+                    <span class="muted">·</span>
+                    ${renderProgramBadges(r.Programs)}
+                  </div>
+                </div>
+              `;
+            } else if (c.key === "Programs"){
+              td.innerHTML = renderProgramBadges(r.Programs);
+            } else if (c.key === "Email"){
+              const bits = [];
+              const email = r.Email || "";
+              if (email) bits.push(`<a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>`);
+              else bits.push(`<span class="muted">—</span>`);
+              if (r.Website){
+                const url = r.Website.startsWith("http") ? r.Website : ("https://" + r.Website);
+                bits.push(`<div style="margin-top:6px"><a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="muted">Website</a></div>`);
+              }
+              td.innerHTML = bits.join("");
+            } else if (c.key === "Phone"){
+              td.innerHTML = r.Phone ? `<span class="mono">${escapeHtml(r.Phone)}</span>` : `<span class="muted">—</span>`;
+            } else if (c.key === "ServicesCount"){
+              const n = r.ServicesCount || 0;
+              if (!n) td.innerHTML = `<span class="muted">—</span>`;
+              else td.innerHTML = `<span class="chip btnish" data-svc="1">${n} services</span>`;
+              td.querySelector("[data-svc]")?.addEventListener("click",(e)=>{
+                e.stopPropagation();
+                openServicesModal(r.Provider, (r.Services || "").split("; ").filter(Boolean));
+              });
+            } else if (c.key === "AddressSummary"){
+              td.innerHTML = r.AddressSummary ? `<span>${escapeHtml(truncate(r.AddressSummary, 90))}</span>` : `<span class="muted">—</span>`;
+            } else if (c.key === "Counties"){
+              td.innerHTML = r.Counties ? `<span>${escapeHtml(truncate(r.Counties, 70))}</span>` : `<span class="muted">—</span>`;
+            } else if (c.key === "Active"){
+              if (r.Active === "Active") td.innerHTML = `<span class="chip ok">Active</span>`;
+              else if (r.Active === "Inactive") td.innerHTML = `<span class="chip dim">Inactive</span>`;
+              else td.innerHTML = `<span class="chip dim">Unknown</span>`;
+            } else {
+              const v = r[c.key];
+              td.textContent = (v == null || v === "") ? "—" : String(v);
+            }
+
+            tr.appendChild(td);
+          }
+
+          tbody.appendChild(tr);
+        }
+
+        // Footer / labels
+        el("pageNum").textContent = String(page);
+        el("pageCount").textContent = String(pageCount());
+        el("shownCount").textContent = filtered.length.toLocaleString();
+        el("totalCount").textContent = providers.length.toLocaleString();
+
+        const shownRange = filtered.length ? `${(start+1).toLocaleString()}–${end.toLocaleString()} of ${filtered.length.toLocaleString()}` : "0";
+        el("rangeLabel").textContent = shownRange;
+
+        el("btnPrev").disabled = page <= 1;
+        el("btnNext").disabled = page >= pageCount();
+
+        el("btnCopyCsv").disabled = rows.length === 0;
+
+        // Export enablement
+        const hasData = providers.length > 0;
+        el("btnExportXlsx").disabled = !hasData;
+        el("btnExportCsv").disabled = !hasData;
+        el("btnExportPdf").disabled = !hasData;
+        el("btnDownloadJson").disabled = !hasData;
+
+        el("exportScopeLabel").textContent = exportScope === "all" ? "All" : "Filtered";
+      }
+
+      function truncate(s, n){
+        const t = (s || "").toString();
+        if (t.length <= n) return t;
+        return t.slice(0, n-1) + "…";
+      }
+
+      function renderProgramBadges(programs){
+        if (programs === "SCL + MPW"){
+          return `<span class="chip ok">SCL</span> <span class="chip ok">MPW</span>`;
+        }
+        if (programs === "SCL") return `<span class="chip">SCL</span>`;
+        if (programs === "MPW") return `<span class="chip">MPW</span>`;
+        return `<span class="chip dim">—</span>`;
+      }
+
+      // ----------------------------
+      // Drawer (details)
+      // ----------------------------
+      function openDrawer(row){
+        currentProvider = row;
+        el("drawerTitle").textContent = row.Provider || "Provider";
+        el("drawerSub").textContent = `${row.Programs || "—"} · ${row.Active || "Unknown"}`;
+        el("drawerFields").innerHTML = "";
+
+        const fields = [
+          ["Provider type", row.ProviderType],
+          ["Phone", row.Phone],
+          ["Email", row.Email],
+          ["Website", row.Website],
+          ["Counties", row.Counties],
+          ["Addresses", row.AddressSummary],
+          ["Services", row.ServicesCount ? `${row.ServicesCount} services` : ""],
+          ["Crisis line", row.CrisisLine],
+          ["Alt phone", row.AltPhone],
+          ["Toll free", row.TollFree],
+          ["Fax", row.Fax],
+          ["Groups", row.Groups],
+          ["Contacts", Array.isArray(row.Contacts) ? row.Contacts.join(", ") : row.Contacts]
+        ];
+
+        for (const [label, value] of fields){
+          const div = document.createElement("div");
+          div.className = "field";
+          div.innerHTML = `
+            <div class="fl">${escapeHtml(label)}</div>
+            <div class="fv">${value ? escapeHtml(String(value)) : '<span class="muted">—</span>'}</div>
+          `;
+          el("drawerFields").appendChild(div);
+        }
+
+        const rawAll = row.__rawAll || [];
+        const json = {
+          curated: {
+            Provider: row.Provider,
+            Programs: row.Programs,
+            ProviderType: row.ProviderType,
+            Phone: row.Phone,
+            Email: row.Email,
+            Website: row.Website,
+            Counties: row.Counties,
+            ServicesCount: row.ServicesCount,
+            Active: row.Active
+          },
+          rawRecordsCount: rawAll.length,
+          rawRecords: rawAll
+        };
+
+        el("drawerJson").textContent = JSON.stringify(json, null, 2);
+
+        el("btnCopyEmail").disabled = !row.Email;
+        el("btnCopyPhone").disabled = !row.Phone;
+        el("btnOpenServices").disabled = !(row.Services && row.ServicesCount);
+
+        el("overlay").classList.add("show");
+        el("drawer").classList.add("show");
+        document.body.style.overflow = "hidden";
+      }
+
+      function closeDrawer(){
+        el("overlay").classList.remove("show");
+        el("drawer").classList.remove("show");
+        document.body.style.overflow = "";
+      }
+
+      // ----------------------------
+      // Services modal
+      // ----------------------------
+      function openServicesModal(providerName, services){
+        currentModalServices = Array.isArray(services) ? services : [];
+        el("modalTitle").textContent = `Services — ${providerName || ""}`;
+        el("modalSearch").value = "";
+        renderServices(currentModalServices);
+        el("servicesModal").classList.add("show");
+        el("modalSearch").focus();
+      }
+
+      function closeServicesModal(){
+        el("servicesModal").classList.remove("show");
+      }
+
+      function renderServices(services){
+        const host = el("modalServicesList");
+        host.innerHTML = "";
+        if (!services.length){
+          host.innerHTML = `<div class="hint">No services available.</div>`;
+          return;
+        }
+        services.forEach((s,i)=>{
+          const d = document.createElement("div");
+          d.className = "svc-item";
+          d.innerHTML = `<div class="svc-n">${i+1}</div><div class="svc-t">${escapeHtml(s)}</div>`;
+          host.appendChild(d);
+        });
+      }
+
+      // ----------------------------
+      // Analytics
+      // ----------------------------
+      function computeAnalytics(){
+        // Use currently filtered set if there are filters applied; else all providers
+        const base = filtered.length && (el("search").value || programMode !== "ALL" || el("activeFilter").value !== "ALL")
+          ? filtered
+          : providers;
+
+        const countyCounts = new Map();
+        const serviceCounts = new Map();
+
+        for (const p of base){
+          // Counties
+          const cs = (p.Counties || "").split(",").map(x=>x.trim()).filter(Boolean);
+          cs.forEach(c => countyCounts.set(c, (countyCounts.get(c)||0)+1));
+
+          // Services
+          const svcs = (p.Services || "").split("; ").map(x=>x.trim()).filter(Boolean);
+          const unique = Array.from(new Set(svcs));
+          unique.forEach(s => serviceCounts.set(s, (serviceCounts.get(s)||0)+1));
+        }
+
+        const top = (m, n=10) => Array.from(m.entries()).sort((a,b)=>b[1]-a[1]).slice(0,n);
+
+        const topCounties = top(countyCounts, 12);
+        const topServices = top(serviceCounts, 12);
+
+        el("topCounties").innerHTML = topCounties.length
+          ? topCounties.map(([k,v])=> `<div class="row"><span>${escapeHtml(k)}</span><strong>${v.toLocaleString()}</strong></div>`).join("")
+          : `<div class="hint">No county data available.</div>`;
+
+        el("topServices").innerHTML = topServices.length
+          ? topServices.map(([k,v])=> `<div class="row"><span title="${escapeHtml(k)}">${escapeHtml(truncate(k, 44))}</span><strong>${v.toLocaleString()}</strong></div>`).join("")
+          : `<div class="hint">No service data available.</div>`;
+
+        const sclOnly = base.filter(p=>p.Programs==="SCL").length;
+        const mpwOnly = base.filter(p=>p.Programs==="MPW").length;
+        const both = base.filter(p=>p.Programs==="SCL + MPW").length;
+        const inactive = base.filter(p=>p.Active!=="Active").length;
+
+        el("mixScl").textContent = sclOnly.toLocaleString();
+        el("mixMpw").textContent = mpwOnly.toLocaleString();
+        el("mixBoth").textContent = both.toLocaleString();
+        el("mixInactive").textContent = inactive.toLocaleString();
+      }
+
+      // ----------------------------
+      // Exports
+      // ----------------------------
+      const makeFilename = (stem, ext) => `${stem}_${new Date().toISOString().slice(0,10)}.${ext}`;
+
+      function getExportRows(){
+        if (exportScope === "all") return providers.slice();
+        applyFilters();
+        return filtered.slice();
+      }
+
+      function exportCsv(){
+        const rows = getExportRows();
+        const cols = getActiveColumns().map(c=>c.key);
+
+        // Ensure exports include required keys (e.g., Provider, Programs, etc.)
+        const exportKeys = Array.from(new Set([...cols, ...EXPORT_EXTRA_KEYS]));
+
+        const esc = (s)=>{
+          const str = (s ?? "").toString();
+          return /[",\n\r]/.test(str) ? `"${str.replace(/"/g,'""')}"` : str;
+        };
+
+        const lines = [exportKeys.map(esc).join(",")];
+        for (const r of rows){
+          const out = exportKeys.map(k=>{
+            if (k==="Contacts" && Array.isArray(r.Contacts)) return r.Contacts.join("; ");
+            return (r[k] ?? "");
+          });
+          lines.push(out.map(esc).join(","));
+        }
+
+        downloadBlob(makeFilename("dbhdid_providers", "csv"), new Blob([lines.join("\n")], {type:"text/csv"}));
+        toast("CSV exported", `${rows.length.toLocaleString()} row(s) written.`, "success");
+      }
+
+      function exportXlsx(){
+        if (!window.XLSX){
+          toast("Excel export unavailable", "xlsx library did not load. Check connectivity or ad blockers.", "error");
+          return;
+        }
+        const rows = getExportRows();
+        const wb = XLSX.utils.book_new();
+
+        const cols = getActiveColumns().map(c=>c.key);
+        const exportKeys = Array.from(new Set([...cols, ...EXPORT_EXTRA_KEYS]));
+
+        const clean = rows.map(r=>{
+          const o = {};
+          for (const k of exportKeys){
+            if (k==="Contacts" && Array.isArray(r.Contacts)) o[k] = r.Contacts.join("; ");
+            else if (k==="ServicesCount") o[k] = r.ServicesCount || 0;
+            else o[k] = (r[k] ?? "");
+          }
+          return o;
+        });
+
+        const wsP = XLSX.utils.json_to_sheet(clean, { header: exportKeys });
+        polishSheet(wsP, clean, exportKeys);
+        XLSX.utils.book_append_sheet(wb, wsP, exportScope==="all" ? "Providers_All" : "Providers_Filtered");
+
+        if (el("exportAddressesSheet").value === "true"){
+          // Addresses sheet should respect export scope, by filtering provider name set
+          const set = new Set(rows.map(r=>r.Provider));
+          const addr = addressesSheet.filter(a => set.has(a.Provider));
+          if (addr.length){
+            const wsA = XLSX.utils.json_to_sheet(addr);
+            polishSheet(wsA, addr, Object.keys(addr[0] || {}));
+            XLSX.utils.book_append_sheet(wb, wsA, "Addresses");
+          }
+        }
+
+        XLSX.writeFile(wb, makeFilename("dbhdid_providers", "xlsx"));
+        toast("Excel exported", `${rows.length.toLocaleString()} row(s) written.`, "success");
+      }
+
+      function exportPdf(){
+        const rows = getExportRows();
+        if (!rows.length){
+          toast("Nothing to export", "No rows available under current scope.", "error");
+          return;
+        }
+        const jspdf = window.jspdf?.jsPDF;
+        if (!jspdf){
+          toast("PDF export unavailable", "jsPDF did not load. Check connectivity or ad blockers.", "error");
+          return;
+        }
+
+        const cols = getActiveColumns().map(c=>c.key);
+        const exportKeys = Array.from(new Set([...cols])); // PDF keeps visible columns only
+        const head = exportKeys.map(k=> k);
+        const body = rows.map(r=> exportKeys.map(k=>{
+          if (k==="ServicesCount") return String(r.ServicesCount || 0);
+          if (k==="Contacts" && Array.isArray(r.Contacts)) return r.Contacts.join("; ");
+          return (r[k] ?? "").toString();
+        }));
+
+        const doc = new jspdf({ orientation: "landscape", unit: "pt", format: "letter" });
+        doc.setFontSize(12);
+        doc.text("DBHDID Provider Directory Export — " + (exportScope==="all" ? "All" : "Filtered"), 40, 40);
+        doc.setFontSize(9);
+        doc.text("Generated: " + new Date().toLocaleString(), 40, 58);
+
+        doc.autoTable({
+          head: [head],
+          body,
+          startY: 76,
+          styles: { fontSize: 8, cellPadding: 4, overflow: "linebreak" },
+          headStyles: { fillColor: [30, 64, 175] },
+          margin: { left: 40, right: 40 }
+        });
+
+        doc.save(makeFilename("dbhdid_providers", "pdf"));
+        toast("PDF exported", `${rows.length.toLocaleString()} row(s) written.`, "success");
+      }
+
+      function polishSheet(ws, rows, headers){
+        const ref = ws["!ref"];
+        if (!ref) return;
+        ws["!autofilter"] = { ref };
+        ws["!freeze"] = { xSplit:0, ySplit:1, topLeftCell:"A2", activePane:"bottomLeft", state:"frozen" };
+        const sampleCount = Math.min(80, rows.length);
+        ws["!cols"] = headers.map(h=>{
+          let max = (h || "").length;
+          for (let i=0;i<sampleCount;i++){
+            const v = rows[i]?.[h];
+            const len = (v==null) ? 0 : String(v).length;
+            if (len > max) max = len;
+          }
+          return { wch: Math.min(60, Math.max(10, max+2)) };
+        });
+      }
+
+      function downloadBlob(filename, blob){
+        const a = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      // ----------------------------
+      // Copy helpers
+      // ----------------------------
+      async function copyPageCsv(){
+        applyFilters();
+        const cols = getActiveColumns().map(c=>c.key);
+        const ps = pageSize();
+        const start = (page-1)*ps;
+        const end = Math.min(filtered.length, start+ps);
+        const rows = filtered.slice(start, end);
+
+        const esc = (s)=>{
+          const str = (s ?? "").toString();
+          return /[",\n\r]/.test(str) ? `"${str.replace(/"/g,'""')}"` : str;
+        };
+
+        const lines = [cols.map(esc).join(",")];
+        for (const r of rows){
+          lines.push(cols.map(k=>{
+            if (k==="Contacts" && Array.isArray(r.Contacts)) return esc(r.Contacts.join("; "));
+            return esc(r[k] ?? "");
+          }).join(","));
+        }
+        const ok = await copyToClipboard(lines.join("\n"));
+        if (ok) toast("Copied", "Current page copied as CSV.", "success");
+        else toast("Copy failed", "Clipboard not available in this browser context.", "error");
+      }
+
+      // ----------------------------
+      // Load data
+      // ----------------------------
+      async function loadData(){
+        setProgress(0, "Starting fetch…", "");
+        setStatus("Fetching provider data…", "loading");
+
+        disableUi(true);
+
+        try{
+          const base = el("workerBase").value.trim().replace(/\/+$/, "");
+          el("aboutBase").textContent = base;
+
+          setProgress(10, "Fetching SCL…", base);
+          const pScl = fetchProviders("SCL");
+          setProgress(15, "Fetching MPW…", base);
+          const pMpw = fetchProviders("MPW");
+
+          const [scl, mpw] = await Promise.all([pScl, pMpw]);
+          rawScl = scl;
+          rawMpw = mpw;
+
+          setProgress(55, "Normalizing + deduping…", `raw: ${(scl.length+mpw.length).toLocaleString()}`);
+          providers = buildCuratedAndDedupe(scl, mpw);
+
+          setProgress(75, "Computing KPIs…", `providers: ${providers.length.toLocaleString()}`);
+
+          // Initial render to set up filtered list
+          page = 1;
+          sortKey = "Provider";
+          sortDir = "asc";
+          el("sortLabel").textContent = "Provider (A→Z)";
+          
+          // Render calls applyFilters, which sets 'filtered' and updates Dashboard counts
+          renderGrid();
+          computeAnalytics();
+
+          setProgress(100, "Ready.", `loaded at ${new Date().toLocaleTimeString()}`);
+          setStatus("Data loaded successfully", "success");
+          toast("Loaded", `Loaded ${providers.length.toLocaleString()} providers (${(scl.length+mpw.length).toLocaleString()} raw).`, "success");
+
+          disableUi(false);
+        } catch (e){
+          console.error(e);
+          setStatus("Failed to load data", "error");
+          setProgress(0, "Error.", "");
+          toast("Load failed", (e?.message || String(e)).slice(0, 180), "error", 7000);
+          disableUi(false);
+        }
+      }
+
+      function disableUi(disabled){
+        const ids = ["search","activeFilter","pageSize","btnExportXlsx","btnExportCsv","btnExportPdf","btnDownloadJson","btnCopyCsv","btnPrev","btnNext"];
+        ids.forEach(id => { const node = el(id); if (node) node.disabled = disabled || (providers.length===0 && id.startsWith("btnExport")); });
+
+        // Program mode buttons
+        $$("#programMode .seg-btn").forEach(b=>{
+          b.disabled = !!disabled || (providers.length===0);
+        });
+
+        el("btnRefresh").disabled = !!disabled;
+      }
+
+      // ----------------------------
+      // Tabs
+      // ----------------------------
+      function showTab(name){
+        const tabs = ["directory","analytics","about"];
+        tabs.forEach(t=>{
+          el("section-"+t).style.display = (t===name) ? "" : "none";
+        });
+        $$(".tab").forEach(x=>{
+          const active = x.dataset.tab === name;
+          x.classList.toggle("active", active);
+          x.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        if (name==="analytics") computeAnalytics();
+      }
+
+      // ----------------------------
+      // Settings init + theme
+      // ----------------------------
+      function applySettingsToUi(){
+        const s = getSettings();
+        document.documentElement.setAttribute("data-theme", s.theme);
+        el("btnTheme").textContent = s.theme === "light" ? "☼" : "☾";
+
+        el("workerBase").value = s.workerBase;
+        el("autoFetch").value = s.autoFetch;
+        el("defaultPageSize").value = s.defaultPageSize;
+        el("dedupeMode").value = s.dedupeMode;
+        el("exportAddressesSheet").value = s.exportAddressesSheet;
+
+        el("pageSize").value = s.defaultPageSize;
+        el("aboutBase").textContent = s.workerBase;
+
+        renderColumnChooser();
+      }
+
+      function toggleTheme(){
+        const s = getSettings();
+        const next = (s.theme === "light") ? "dark" : "light";
+        setSettings({ theme: next });
+        applySettingsToUi();
+        toast("Theme updated", `Switched to ${next} mode.`, "success");
+      }
+
+      // ----------------------------
+      // Events
+      // ----------------------------
+      function wireEvents(){
+        el("btnTheme").addEventListener("click", toggleTheme);
+
+        el("btnRefresh").addEventListener("click", loadData);
+
+        // Debounced search
+        let searchT = null;
+        el("search").addEventListener("input", ()=>{
+          clearTimeout(searchT);
+          searchT = setTimeout(()=>{ page=1; renderGrid(); computeAnalytics(); }, 140);
+        });
+
+        initProgramModeSwitch();
+        el("activeFilter").addEventListener("change", ()=>{ page=1; renderGrid(); computeAnalytics(); });
+        el("pageSize").addEventListener("change", ()=>{ page=1; renderGrid(); });
+
+        el("btnPrev").addEventListener("click", ()=>{ page--; renderGrid(); });
+        el("btnNext").addEventListener("click", ()=>{ page++; renderGrid(); });
+
+        el("btnExportCsv").addEventListener("click", exportCsv);
+        el("btnExportXlsx").addEventListener("click", exportXlsx);
+        el("btnExportPdf").addEventListener("click", exportPdf);
+        el("btnCopyCsv").addEventListener("click", copyPageCsv);
+
+        el("btnDownloadJson").addEventListener("click", ()=>{
+          const combined = {
+            fetchedAt: new Date().toISOString(),
+            baseUrl: el("workerBase").value.trim(),
+            sclCount: rawScl.length,
+            mpwCount: rawMpw.length,
+            raw: { SCL: rawScl, MPW: rawMpw }
+          };
+          downloadBlob(makeFilename("dbhdid_raw_data", "json"), new Blob([JSON.stringify(combined, null, 2)], {type:"application/json"}));
+          toast("JSON downloaded", "Raw responses saved.", "success");
+        });
+
+        // Clear filters
+        el("btnClear").addEventListener("click", ()=>{
+          el("search").value = "";
+          setProgramMode("ALL");
+          el("activeFilter").value = "ALL";
+          page = 1;
+          renderGrid();
+          computeAnalytics();
+          toast("Filters cleared", "All providers are now visible.", "success");
+        });
+
+        // Export scope toggle
+        el("btnToggleExportScope").addEventListener("click", ()=>{
+          exportScope = (exportScope === "all") ? "filtered" : "all";
+          renderGrid();
+          toast("Export scope updated", exportScope === "all" ? "Exports will include ALL providers." : "Exports will include FILTERED providers.", "success");
+        });
+
+        // Columns quick open (scroll to settings)
+        el("btnCols").addEventListener("click", ()=>{
+          el("settingsCard").scrollIntoView({behavior:"smooth", block:"start"});
+          toast("Columns", "Use the Export columns section in Settings.", "info");
+        });
+
+        // Settings button
+        el("btnSettings").addEventListener("click", ()=>{
+          el("settingsCard").scrollIntoView({behavior:"smooth", block:"start"});
+        });
+
+        // Persist settings as they change
+        el("workerBase").addEventListener("change", (e)=>{ setSettings({ workerBase: e.target.value.trim() }); el("aboutBase").textContent = e.target.value.trim(); toast("Saved", "Worker URL saved.", "success"); });
+        el("autoFetch").addEventListener("change", (e)=>{ setSettings({ autoFetch: e.target.value }); toast("Saved", "Auto-fetch preference saved.", "success"); });
+        el("defaultPageSize").addEventListener("change", (e)=>{ setSettings({ defaultPageSize: e.target.value }); el("pageSize").value = e.target.value; toast("Saved", "Default page size saved.", "success"); });
+        el("dedupeMode").addEventListener("change", (e)=>{ setSettings({ dedupeMode: e.target.value }); toast("Saved", "Deduplication mode saved. Refresh to re-run dedupe.", "info", 6000); });
+        el("exportAddressesSheet").addEventListener("change", (e)=>{ setSettings({ exportAddressesSheet: e.target.value }); toast("Saved", "Excel export setting saved.", "success"); });
+
+        // Reset
+        el("btnReset").addEventListener("click", ()=>{
+          localStorage.removeItem(LS_KEY);
+          applySettingsToUi();
+          toast("Reset", "Settings reset to defaults.", "success");
+        });
+
+        // Tabs
+        $$(".tab").forEach(t=>{
+          t.addEventListener("click", ()=> showTab(t.dataset.tab));
+          t.addEventListener("keydown", (e)=>{ if (e.key==="Enter"||e.key===" ") showTab(t.dataset.tab); });
+        });
+
+        // Modal
+        el("btnCloseModal").addEventListener("click", closeServicesModal);
+        el("servicesModal").addEventListener("click", (e)=>{ if (e.target === el("servicesModal")) closeServicesModal(); });
+        el("modalSearch").addEventListener("input", ()=>{
+          const q = el("modalSearch").value.toLowerCase().trim();
+          const list = !q ? currentModalServices : currentModalServices.filter(s=>s.toLowerCase().includes(q));
+          renderServices(list);
+        });
+
+        // Drawer
+        el("btnCloseDrawer").addEventListener("click", closeDrawer);
+        el("overlay").addEventListener("click", closeDrawer);
+
+        el("btnCopyEmail").addEventListener("click", async ()=>{
+          const ok = await copyToClipboard(currentProvider?.Email || "");
+          toast(ok ? "Copied" : "Copy failed", ok ? "Email copied to clipboard." : "Clipboard unavailable.", ok ? "success" : "error");
+        });
+        el("btnCopyPhone").addEventListener("click", async ()=>{
+          const ok = await copyToClipboard(currentProvider?.Phone || "");
+          toast(ok ? "Copied" : "Copy failed", ok ? "Phone copied to clipboard." : "Clipboard unavailable.", ok ? "success" : "error");
+        });
+        el("btnCopyJson").addEventListener("click", async ()=>{
+          const ok = await copyToClipboard(el("drawerJson").textContent || "");
+          toast(ok ? "Copied" : "Copy failed", ok ? "JSON copied to clipboard." : "Clipboard unavailable.", ok ? "success" : "error");
+        });
+        el("btnOpenServices").addEventListener("click", ()=>{
+          if (!currentProvider) return;
+          const services = (currentProvider.Services || "").split("; ").filter(Boolean);
+          openServicesModal(currentProvider.Provider, services);
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener("keydown", (e)=>{
+          if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey){
+            e.preventDefault();
+            if (!el("search").disabled) el("search").focus();
+          }
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)){
+            // ctrl/cmd+enter refresh
+            loadData();
+          }
+          if (e.key === "Escape"){
+            if (el("servicesModal").classList.contains("show")) closeServicesModal();
+            if (el("drawer").classList.contains("show")) closeDrawer();
+          }
+        });
+      }
+
+      // ----------------------------
+      // Init
+      // ----------------------------
+      function init(){
+        applySettingsToUi();
+        wireEvents();
+
+        setStatus("Ready.", "idle");
+        setProgress(0, "Ready.", "");
+
+        // ensure export scope label
+        el("exportScopeLabel").textContent = exportScope === "all" ? "All" : "Filtered";
+
+        // Apply initial UI state
+        const s = getSettings();
+        el("pageSize").value = s.defaultPageSize;
+
+        // Auto-fetch
+        setTimeout(()=>{
+          if (el("autoFetch").value === "true") loadData();
+          else toast("Ready", "Auto-fetch is disabled. Click Refresh to load data.", "info", 5200);
+        }, 120);
+      }
+
+      // Wait for DOM + deferred libs
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+      else init();
+
+    })();
+  </script>
+</body>
+</html>
